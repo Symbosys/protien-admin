@@ -1,11 +1,11 @@
 import { motion } from 'framer-motion';
-import { 
-  ShoppingCart, 
-  DollarSign, 
-  Clock, 
-  CheckCircle, 
-  XCircle, 
-  Package, 
+import {
+  ShoppingCart,
+  DollarSign,
+  Clock,
+  CheckCircle,
+  XCircle,
+  Package,
   AlertTriangle,
   RotateCcw
 } from 'lucide-react';
@@ -17,7 +17,7 @@ import { RecentOrders } from '@/components/vendor/RecentOrders';
 
 const stats = [
   { title: 'Total Orders', value: '2,847', change: 12.5, icon: ShoppingCart },
-  { title: 'Total Sales', value: '$84,254', change: 8.2, icon: DollarSign },
+  { title: 'Total Sales', value: '₹84,254', change: 8.2, icon: DollarSign },
   { title: 'Pending Orders', value: '124', change: -3.1, icon: Clock },
   { title: 'Completed', value: '2,156', change: 15.3, icon: CheckCircle },
   { title: 'Cancelled', value: '47', change: -18.2, icon: XCircle },

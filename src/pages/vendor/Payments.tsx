@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
-import { 
-  DollarSign, 
-  CreditCard, 
+import {
+  DollarSign,
+  CreditCard,
   Clock,
   Download,
   TrendingUp,
@@ -34,10 +34,10 @@ const transactions = [
 ];
 
 const stats = [
-  { label: 'Total Earnings', value: '$84,254', icon: DollarSign, change: 12.5 },
-  { label: 'Pending Payout', value: '$3,420', icon: Clock, change: null },
-  { label: 'This Month', value: '$7,100', icon: TrendingUp, change: 18.2 },
-  { label: 'Completed Payouts', value: '$80,834', icon: Wallet, change: null },
+  { label: 'Total Earnings', value: '₹84,254', icon: DollarSign, change: 12.5 },
+  { label: 'Pending Payout', value: '₹3,420', icon: Clock, change: null },
+  { label: 'This Month', value: '₹7,100', icon: TrendingUp, change: 18.2 },
+  { label: 'Completed Payouts', value: '₹80,834', icon: Wallet, change: null },
 ];
 
 export default function Payments() {
@@ -124,22 +124,22 @@ export default function Payments() {
                   <stop offset="95%" stopColor="hsl(142, 76%, 36%)" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid 
-                strokeDasharray="3 3" 
-                stroke={isDark ? 'hsl(217, 33%, 17%)' : 'hsl(214, 32%, 91%)'} 
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke={isDark ? 'hsl(217, 33%, 17%)' : 'hsl(214, 32%, 91%)'}
                 vertical={false}
               />
-              <XAxis 
-                dataKey="month" 
+              <XAxis
+                dataKey="month"
                 axisLine={false}
                 tickLine={false}
                 tick={{ fill: isDark ? 'hsl(215, 20%, 65%)' : 'hsl(215, 16%, 47%)', fontSize: 12 }}
               />
-              <YAxis 
+              <YAxis
                 axisLine={false}
                 tickLine={false}
                 tick={{ fill: isDark ? 'hsl(215, 20%, 65%)' : 'hsl(215, 16%, 47%)', fontSize: 12 }}
-                tickFormatter={(value) => `$${value / 1000}k`}
+                tickFormatter={(value) => `₹${value / 1000}k`}
               />
               <Tooltip
                 contentStyle={{
@@ -147,7 +147,7 @@ export default function Payments() {
                   border: `1px solid ${isDark ? 'hsl(217, 33%, 17%)' : 'hsl(214, 32%, 91%)'}`,
                   borderRadius: '8px',
                 }}
-                formatter={(value: number) => [`$${value.toLocaleString()}`, 'Earnings']}
+                formatter={(value: number) => [`₹${value.toLocaleString()}`, 'Earnings']}
               />
               <Area
                 type="monotone"
@@ -227,7 +227,7 @@ export default function Payments() {
                     "px-5 py-4 text-right font-medium",
                     tx.amount > 0 ? "text-success" : "text-foreground"
                   )}>
-                    {tx.amount > 0 ? '+' : ''}{tx.amount < 0 ? '-' : ''}${Math.abs(tx.amount).toFixed(2)}
+                    {tx.amount > 0 ? '+' : ''}{tx.amount < 0 ? '-' : ''}₹{Math.abs(tx.amount).toFixed(2)}
                   </td>
                 </motion.tr>
               ))}

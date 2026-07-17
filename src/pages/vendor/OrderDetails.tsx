@@ -46,10 +46,10 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { 
-  useOrderDetailQuery, 
-  useUpdateOrderStatusMutation, 
-  useUpdateOrderPaymentStatusMutation 
+import {
+  useOrderDetailQuery,
+  useUpdateOrderStatusMutation,
+  useUpdateOrderPaymentStatusMutation
 } from '@/api/hooks/order.hooks';
 
 const statusConfig = {
@@ -83,9 +83,9 @@ export default function OrderDetails() {
   const { orderId } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  
+
   const { data: order, isLoading, error } = useOrderDetailQuery(orderId || '');
-  
+
   const updateStatusMutation = useUpdateOrderStatusMutation();
   const updatePaymentStatusMutation = useUpdateOrderPaymentStatusMutation();
 
@@ -201,7 +201,7 @@ export default function OrderDetails() {
     { status: 'Shipped', date: order.shippedAt ? new Date(order.shippedAt).toLocaleString() : '', completed: ['SHIPPED', 'DELIVERED'].includes(order.status), description: 'Package handed to carrier' },
     { status: 'Delivered', date: order.deliveredAt ? new Date(order.deliveredAt).toLocaleString() : '', completed: order.status === 'DELIVERED', description: 'Package delivered to customer' },
   ];
-  
+
   if (order.status === 'CANCELLED') {
     timeline.push({ status: 'Cancelled', date: order.cancelledAt ? new Date(order.cancelledAt).toLocaleString() : '', completed: true, description: 'Order was cancelled' });
   }
@@ -339,8 +339,8 @@ export default function OrderDetails() {
                         <p className="text-sm text-muted-foreground mt-1">Qty: {item.quantity}</p>
                       </div>
                       <div className="text-right">
-                        <p className="font-semibold">${Number(item.totalPrice).toFixed(2)}</p>
-                        <p className="text-sm text-muted-foreground">${Number(item.unitPrice).toFixed(2)} each</p>
+                        <p className="font-semibold">₹{Number(item.totalPrice).toFixed(2)}</p>
+                        <p className="text-sm text-muted-foreground">₹{Number(item.unitPrice).toFixed(2)} each</p>
                       </div>
                     </div>
                   ))}
@@ -352,26 +352,26 @@ export default function OrderDetails() {
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Subtotal</span>
-                    <span>${Number(order.subtotal).toFixed(2)}</span>
+                    <span>₹{Number(order.subtotal).toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Shipping</span>
-                    <span>{Number(order.shippingCharge) > 0 ? `$${Number(order.shippingCharge).toFixed(2)}` : 'Free'}</span>
+                    <span>{Number(order.shippingCharge) > 0 ? `₹${Number(order.shippingCharge).toFixed(2)}` : 'Free'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Tax</span>
-                    <span>${Number(order.tax).toFixed(2)}</span>
+                    <span>₹{Number(order.tax).toFixed(2)}</span>
                   </div>
                   {Number(order.discount) > 0 && (
                     <div className="flex justify-between text-success">
                       <span>Discount</span>
-                      <span>-${Number(order.discount).toFixed(2)}</span>
+                      <span>-₹{Number(order.discount).toFixed(2)}</span>
                     </div>
                   )}
                   <Separator className="my-2" />
                   <div className="flex justify-between font-semibold text-lg">
                     <span>Total</span>
-                    <span className="text-primary">${Number(order.totalAmount).toFixed(2)}</span>
+                    <span className="text-primary">₹{Number(order.totalAmount).toFixed(2)}</span>
                   </div>
                 </div>
               </CardContent>

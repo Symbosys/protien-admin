@@ -74,7 +74,7 @@ const existingProducts: Record<string, any> = {
     seo: {
       title: "Wireless Bluetooth Headphones - Premium Sound Quality",
       description:
-        "Shop premium wireless headphones with active noise cancellation. Free shipping on orders over $50.",
+        "Shop premium wireless headphones with active noise cancellation. Free shipping on orders over ₹50.",
       keywords: "wireless headphones, bluetooth headphones, noise cancellation",
     },
     taxable: true,
@@ -419,7 +419,7 @@ export default function ProductForm() {
                     <Label htmlFor="price">Price *</Label>
                     <div className="relative mt-1.5">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                        $
+                        ₹
                       </span>
                       <Input
                         id="price"
@@ -438,7 +438,7 @@ export default function ProductForm() {
                     <Label htmlFor="comparePrice">Compare at Price</Label>
                     <div className="relative mt-1.5">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                        $
+                        ₹
                       </span>
                       <Input
                         id="comparePrice"
@@ -457,7 +457,7 @@ export default function ProductForm() {
                     <Label htmlFor="cost">Cost per Item</Label>
                     <div className="relative mt-1.5">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                        $
+                        ₹
                       </span>
                       <Input
                         id="cost"
