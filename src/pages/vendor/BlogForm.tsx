@@ -145,13 +145,89 @@ export default function BlogForm() {
     }, 0);
   };
 
+  const generateHtmlTable = (headers: string[], rows: string[][]) => {
+    const headerCols = headers.map(h => `<th class="border-b border-gray-200 px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-black bg-gray-50">${h}</th>`).join("");
+    const rowHtml = rows.map(row => {
+      const cols = row.map(cell => `<td class="border-b border-gray-100 px-4 py-3 text-sm text-gray-600">${cell}</td>`).join("");
+      return `<tr class="hover:bg-gray-50/50 transition-colors">${cols}</tr>`;
+    }).join("");
+
+    const tableHtml = `
+      <div class="overflow-x-auto my-6 border border-gray-200 rounded-xl shadow-sm">
+        <table class="min-w-full border-collapse bg-white">
+          <thead>
+            <tr>${headerCols}</tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            ${rowHtml}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    return tableHtml.replace(/\n/g, " ").replace(/\s+/g, " ");
+  };
+
   const parseMarkdown = (markdown: string) => {
     if (!markdown) return "";
-    // Basic escapes
-    let html = markdown
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+    
+    let html = markdown;
+
+    // Process Code blocks first
+    const codeBlocks: string[] = [];
+    html = html.replace(/```([\s\S]*?)```/g, (match, code) => {
+      const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`;
+      codeBlocks.push(`<pre class="bg-muted p-4 rounded-lg my-4 font-mono text-sm overflow-x-auto border text-muted-foreground"><code>${code}</code></pre>`);
+      return placeholder;
+    });
+
+    const inlineCodes: string[] = [];
+    html = html.replace(/`(.*?)`/g, (match, code) => {
+      const placeholder = `__INLINE_CODE_${inlineCodes.length}__`;
+      inlineCodes.push(`<code class="bg-muted px-1.5 py-0.5 rounded font-mono text-xs border text-muted-foreground">${code}</code>`);
+      return placeholder;
+    });
+
+    // Parse Markdown Tables
+    const lines = html.split("\n");
+    let inTable = false;
+    let tableHeaders: string[] = [];
+    let tableRows: string[][] = [];
+    let newLines: string[] = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (line.startsWith("|") && line.endsWith("|")) {
+        const cells = line.split("|").map(c => c.trim()).slice(1, -1);
+        
+        if (!inTable) {
+          inTable = true;
+          tableHeaders = cells;
+        } else {
+          const isSeparator = cells.every(c => /^:?-+:?$/.test(c));
+          if (isSeparator) {
+            continue;
+          } else {
+            tableRows.push(cells);
+          }
+        }
+      } else {
+        if (inTable) {
+          const tableHtml = generateHtmlTable(tableHeaders, tableRows);
+          newLines.push(tableHtml);
+          inTable = false;
+          tableHeaders = [];
+          tableRows = [];
+        }
+        newLines.push(lines[i]);
+      }
+    }
+    if (inTable) {
+      const tableHtml = generateHtmlTable(tableHeaders, tableRows);
+      newLines.push(tableHtml);
+    }
+
+    html = newLines.join("\n");
 
     // Headings
     html = html.replace(/^### (.*$)/gim, '<h3 class="text-lg font-bold mt-5 mb-2 text-foreground">$1</h3>');
@@ -162,10 +238,6 @@ export default function BlogForm() {
     html = html.replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-foreground">$1</strong>');
     html = html.replace(/\*(.*?)\*/g, '<em class="italic">$1</em>');
 
-    // Code blocks & inline code
-    html = html.replace(/```([\s\S]*?)```/g, '<pre class="bg-muted p-4 rounded-lg my-4 font-mono text-sm overflow-x-auto border text-muted-foreground"><code>$1</code></pre>');
-    html = html.replace(/`(.*?)`/g, '<code class="bg-muted px-1.5 py-0.5 rounded font-mono text-xs border text-muted-foreground">$1</code>');
-
     // Blockquotes
     html = html.replace(/^\> (.*$)/gim, '<blockquote class="border-l-4 border-primary pl-4 py-1 my-4 italic text-muted-foreground bg-primary/5 rounded-r">$1</blockquote>');
 
@@ -173,17 +245,35 @@ export default function BlogForm() {
     html = html.replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-primary underline hover:text-primary/80">$1</a>');
 
     // Lists
-    html = html.replace(/^\- (.*$)/gim, '<li class="list-disc ml-5 mb-1 text-muted-foreground">$1</li>');
+    html = html.replace(/^[\-\*] (.*$)/gim, '<li class="list-disc ml-5 mb-1 text-muted-foreground">$1</li>');
+
+    // Restore placeholders
+    codeBlocks.forEach((code, index) => {
+      html = html.replace(`__CODE_BLOCK_${index}__`, code);
+    });
+    inlineCodes.forEach((code, index) => {
+      html = html.replace(`__INLINE_CODE_${index}__`, code);
+    });
 
     // Paragraphs
     const blocks = html.split(/\n{2,}/);
     const parsedBlocks = blocks.map((block) => {
       const trimmed = block.trim();
+      if (!trimmed) return "";
       if (
         trimmed.startsWith("<h") ||
+        trimmed.startsWith("<p") ||
+        trimmed.startsWith("<ul") ||
+        trimmed.startsWith("<ol") ||
+        trimmed.startsWith("<li") ||
         trimmed.startsWith("<blockquote") ||
         trimmed.startsWith("<pre") ||
-        trimmed.startsWith("<li")
+        trimmed.startsWith("<div class=\"overflow-x-auto my-6\"") ||
+        trimmed.startsWith("##") ||
+        trimmed.startsWith("#") ||
+        trimmed.startsWith(">") ||
+        trimmed.startsWith("-") ||
+        trimmed.startsWith("*")
       ) {
         return block;
       }
