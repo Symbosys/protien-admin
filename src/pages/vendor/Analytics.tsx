@@ -18,10 +18,10 @@ import { useTheme } from '@/context/ThemeContext';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import {
-  useAnalyticsOverviewQuery,
-  usePerformanceChartQuery,
-  useProductAnalyticsQuery
-} from '@/api/hooks/analytics.hooks';
+  useAdminAnalyticsOverviewQuery,
+  useAdminPerformanceChartQuery,
+  useAdminProductAnalyticsQuery
+} from '@/api/hooks/admin.hooks';
 
 export default function Analytics() {
   const { theme } = useTheme();
@@ -29,9 +29,9 @@ export default function Analytics() {
   const [range, setRange] = useState<'7d' | '30d' | '12m'>('30d');
 
   // Queries
-  const { data: overviewData, isLoading: isLoadingOverview } = useAnalyticsOverviewQuery({ range });
-  const { data: performanceChartData, isLoading: isLoadingChart } = usePerformanceChartQuery({ range });
-  const { data: productAnalyticsData, isLoading: isLoadingProducts } = useProductAnalyticsQuery({ limit: 5 });
+  const { data: overviewData, isLoading: isLoadingOverview } = useAdminAnalyticsOverviewQuery({ range });
+  const { data: performanceChartData, isLoading: isLoadingChart } = useAdminPerformanceChartQuery({ range });
+  const { data: productAnalyticsData, isLoading: isLoadingProducts } = useAdminProductAnalyticsQuery({ limit: 5 });
 
   const metricsList = [
     {
