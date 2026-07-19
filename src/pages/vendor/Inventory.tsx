@@ -1,21 +1,5 @@
-import { useState, Fragment } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Search,
-  Boxes,
-  AlertTriangle,
-  CheckCircle2,
-  TrendingUp,
-  Plus,
-  Minus,
-  Save,
-  RefreshCw,
-  Info,
-  ChevronDown,
-  ChevronUp,
-  PackageX
-} from 'lucide-react';
 import { useProductsQuery, useUpdateProductMutation } from '@/api/hooks/product.hooks';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -26,9 +10,24 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  AlertTriangle,
+  Boxes,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  Minus,
+  PackageX,
+  Plus,
+  RefreshCw,
+  Save,
+  Search,
+  TrendingUp
+} from 'lucide-react';
+import { Fragment, useState } from 'react';
 
 interface StockAdjustment {
   productId: string;
@@ -86,15 +85,19 @@ export default function Inventory() {
     const updatedQty = adjustments[productId] !== undefined ? adjustments[productId] : product.quantity;
 
     // Build update variant payload if variants exist
-    let updatedVariants = product.variants;
+    let updatedVariants = undefined;
     if (product.variants && product.variants.length > 0) {
       updatedVariants = product.variants.map(v => {
         const variantQty = adjustments[`${productId}-${v.id}`] !== undefined
           ? adjustments[`${productId}-${v.id}`]
           : v.quantity;
         return {
-          ...v,
-          quantity: variantQty
+          sku: v.sku || undefined,
+          price: Number(v.price),
+          discountPrice: v.discountPrice ? Number(v.discountPrice) : undefined,
+          quantity: variantQty,
+          image: v.image || "",
+          attributeValues: (v.attributeValues || []).map((av: any) => typeof av === 'string' ? av : av.id)
         };
       });
     }
