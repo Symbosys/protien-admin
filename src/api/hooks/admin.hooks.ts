@@ -207,3 +207,114 @@ export const useUpdateAdminSettingsMutation = () => {
     },
   });
 };
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Dashboard Types & Hooks
+// ──────────────────────────────────────────────────────────────────────────────
+
+export interface DashboardStatDetail {
+  value: number;
+  change: number;
+}
+
+export interface DashboardStats {
+  totalOrders: DashboardStatDetail;
+  totalSales: DashboardStatDetail;
+  pendingOrders: DashboardStatDetail;
+  completedOrders: DashboardStatDetail;
+  cancelledOrders: DashboardStatDetail;
+  totalProducts: DashboardStatDetail;
+  lowStockItems: DashboardStatDetail;
+  returnRequests: DashboardStatDetail;
+}
+
+export interface SalesChartData {
+  name: string;
+  sales: number;
+  orders: number;
+}
+
+export interface OrdersBreakdownData {
+  name: string;
+  value: number;
+  color: string;
+}
+
+export interface DashboardCharts {
+  salesOverview: SalesChartData[];
+  ordersBreakdown: OrdersBreakdownData[];
+}
+
+export interface DashboardRecentOrder {
+  id: string;
+  customer: string;
+  product: string;
+  amount: string;
+  status: string;
+  date: string;
+}
+
+export interface DashboardAlert {
+  id: number;
+  type: "warning" | "error" | "info";
+  title: string;
+  description: string;
+  action: string;
+}
+
+export const adminDashboardKeys = {
+  all: ["adminDashboard"] as const,
+  stats: () => [...adminDashboardKeys.all, "stats"] as const,
+  charts: () => [...adminDashboardKeys.all, "charts"] as const,
+  recentOrders: () => [...adminDashboardKeys.all, "recentOrders"] as const,
+  alerts: () => [...adminDashboardKeys.all, "alerts"] as const,
+};
+
+export const useAdminDashboardStatsQuery = () => {
+  return useQuery<DashboardStats>({
+    queryKey: adminDashboardKeys.stats(),
+    queryFn: async () => {
+      const response = await apiClient.get<{ success: boolean; data: DashboardStats }>("/admin/dashboard/stats");
+      return response.data.data;
+    },
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+};
+
+export const useAdminDashboardChartsQuery = () => {
+  return useQuery<DashboardCharts>({
+    queryKey: adminDashboardKeys.charts(),
+    queryFn: async () => {
+      const response = await apiClient.get<{ success: boolean; data: DashboardCharts }>("/admin/dashboard/charts");
+      return response.data.data;
+    },
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+};
+
+export const useAdminDashboardRecentOrdersQuery = () => {
+  return useQuery<DashboardRecentOrder[]>({
+    queryKey: adminDashboardKeys.recentOrders(),
+    queryFn: async () => {
+      const response = await apiClient.get<{ success: boolean; data: DashboardRecentOrder[] }>("/admin/dashboard/recent-orders");
+      return response.data.data;
+    },
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+};
+
+export const useAdminDashboardAlertsQuery = () => {
+  return useQuery<DashboardAlert[]>({
+    queryKey: adminDashboardKeys.alerts(),
+    queryFn: async () => {
+      const response = await apiClient.get<{ success: boolean; data: DashboardAlert[] }>("/admin/dashboard/alerts");
+      return response.data.data;
+    },
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+};
+
