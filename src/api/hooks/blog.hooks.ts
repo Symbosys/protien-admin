@@ -78,7 +78,7 @@ export const useBlogBySlugQuery = (slug: string) => {
 export const useCreateBlogMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (newBlog: FormData | { title: string; content: string; excerpt?: string; image?: string; author?: string; tags?: string[]; isActive?: boolean; readTime?: number }) => {
+    mutationFn: async (newBlog: FormData | { title: string; slug?: string; content: string; excerpt?: string; image?: string; author?: string; tags?: string[]; isActive?: boolean; readTime?: number }) => {
       const response = await apiClient.post<{ success: boolean; data: DBBlog }>("/blog", newBlog);
       return response.data.data;
     },

@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { 
   ShoppingCart, 
-  DollarSign, 
+  IndianRupee, 
   Clock, 
   CheckCircle, 
   XCircle, 
@@ -17,7 +17,7 @@ import { RecentOrders } from '@/components/vendor/RecentOrders';
 
 const stats = [
   { title: 'Total Orders', value: '2,847', change: 12.5, icon: ShoppingCart },
-  { title: 'Total Sales', value: '$84,254', change: 8.2, icon: DollarSign },
+  { title: 'Total Sales', value: '₹84,254', change: 8.2, icon: IndianRupee },
   { title: 'Pending Orders', value: '124', change: -3.1, icon: Clock },
   { title: 'Completed', value: '2,156', change: 15.3, icon: CheckCircle },
   { title: 'Cancelled', value: '47', change: -18.2, icon: XCircle },
@@ -40,7 +40,7 @@ export default function Dashboard() {
       </motion.div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat, index) => (
           <StatCard
             key={stat.title}
