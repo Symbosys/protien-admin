@@ -1,18 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { Package, Plus, Trash2, Edit } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import React, { useState, useEffect } from "react";
+import { Package, Plus, Trash2, Edit } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Card } from '@/components/ui/card';
-import { useToast } from '@/hooks/use-toast';
-import { useAttributesQuery } from '@/api/hooks/attribute.hooks';
-import { useUpdateProductMutation } from '@/api/hooks/product.hooks';
+} from "@/components/ui/dialog";
+import { Card } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { useAttributesQuery } from "@/api/hooks/attribute.hooks";
+import { useUpdateProductMutation } from "@/api/hooks/product.hooks";
 import {
   Select,
   SelectContent,
@@ -41,7 +41,7 @@ export function ProductVariantManagerModal({
   open,
   onOpenChange,
   productId,
-  existingVariants
+  existingVariants,
 }: ProductVariantManagerModalProps) {
   const { toast } = useToast();
   const updateMutation = useUpdateProductMutation();
@@ -53,14 +53,14 @@ export function ProductVariantManagerModal({
   useEffect(() => {
     if (open) {
       // Map existing variants to the format we need when saving
-      const mapped = existingVariants.map(v => ({
+      const mapped = existingVariants.map((v) => ({
         id: v.id, // Keep ID for rendering, though backend replaces it
-        sku: v.sku || '',
+        sku: v.sku || "",
         price: Number(v.price) || 0,
         discountPrice: v.discountPrice ? Number(v.discountPrice) : undefined,
         quantity: v.quantity || 0,
-        image: v.image || '',
-        attributeValues: v.attributeValues?.map((av: any) => av.id) || []
+        image: v.image || "",
+        attributeValues: v.attributeValues?.map((av: any) => av.id) || [],
       }));
       setVariants(mapped);
     }
@@ -68,51 +68,60 @@ export function ProductVariantManagerModal({
 
   // State for the NEW variant form
   const [newVariant, setNewVariant] = useState<VariantInput>({
-    sku: '',
-    price: '',
-    discountPrice: '',
-    quantity: '',
-    image: '',
-    attributeValues: []
+    sku: "",
+    price: "",
+    discountPrice: "",
+    quantity: "",
+    image: "",
+    attributeValues: [],
   });
 
   const handleAddVariant = () => {
     if (!newVariant.price || !newVariant.quantity) {
-      toast({ title: 'Validation Error', description: 'Price and Quantity are required.', variant: 'destructive' });
+      toast({
+        title: "Validation Error",
+        description: "Price and Quantity are required.",
+        variant: "destructive",
+      });
       return;
     }
 
     const variantToAdd = {
       sku: newVariant.sku.trim() || undefined,
       price: parseFloat(newVariant.price),
-      discountPrice: newVariant.discountPrice ? parseFloat(newVariant.discountPrice) : undefined,
+      discountPrice: newVariant.discountPrice
+        ? parseFloat(newVariant.discountPrice)
+        : undefined,
       quantity: parseInt(newVariant.quantity, 10),
       image: newVariant.image.trim() || undefined,
-      attributeValues: newVariant.attributeValues
+      attributeValues: newVariant.attributeValues,
     };
 
-    setVariants(prev => [...prev, variantToAdd]);
+    setVariants((prev) => [...prev, variantToAdd]);
 
     // Reset form
     setNewVariant({
-      sku: '',
-      price: '',
-      discountPrice: '',
-      quantity: '',
-      image: '',
-      attributeValues: []
+      sku: "",
+      price: "",
+      discountPrice: "",
+      quantity: "",
+      image: "",
+      attributeValues: [],
     });
   };
 
   const handleRemoveVariant = (index: number) => {
-    setVariants(prev => prev.filter((_, i) => i !== index));
+    setVariants((prev) => prev.filter((_, i) => i !== index));
   };
 
   const toggleAttributeValue = (valueId: string) => {
-    setNewVariant(prev => {
+    setNewVariant((prev) => {
       const current = prev.attributeValues;
       if (current.includes(valueId)) {
-        return { ...prev, attributeValues: current.filter(id => id !== valueId) };
+        return {
+          ...prev,
+          attributeValues: current.filter((id) => id !== valueId),
+        };
       }
       return { ...prev, attributeValues: [...current, valueId] };
     });
@@ -123,20 +132,29 @@ export function ProductVariantManagerModal({
       await updateMutation.mutateAsync({
         id: productId,
         data: {
-          variants: variants.map(v => ({
+          variants: variants.map((v) => ({
             sku: v.sku || undefined,
             price: Number(v.price),
-            discountPrice: v.discountPrice ? Number(v.discountPrice) : undefined,
+            discountPrice: v.discountPrice
+              ? Number(v.discountPrice)
+              : undefined,
             quantity: Number(v.quantity),
             image: v.image || undefined,
-            attributeValues: v.attributeValues || []
-          }))
-        }
+            attributeValues: v.attributeValues || [],
+          })),
+        },
       });
-      toast({ title: 'Success', description: 'Product variants updated successfully.' });
+      toast({
+        title: "Success",
+        description: "Product variants updated successfully.",
+      });
       onOpenChange(false);
     } catch (err: any) {
-      toast({ title: 'Error', description: err.message || 'Failed to update variants', variant: 'destructive' });
+      toast({
+        title: "Error",
+        description: err.message || "Failed to update variants",
+        variant: "destructive",
+      });
     }
   };
 
@@ -160,7 +178,9 @@ export function ProductVariantManagerModal({
                 <Input
                   placeholder="e.g. TSHIRT-RED-M"
                   value={newVariant.sku}
-                  onChange={e => setNewVariant(prev => ({ ...prev, sku: e.target.value }))}
+                  onChange={(e) =>
+                    setNewVariant((prev) => ({ ...prev, sku: e.target.value }))
+                  }
                 />
               </div>
               <div className="space-y-2">
@@ -171,7 +191,12 @@ export function ProductVariantManagerModal({
                   step="0.01"
                   placeholder="0.00"
                   value={newVariant.price}
-                  onChange={e => setNewVariant(prev => ({ ...prev, price: e.target.value }))}
+                  onChange={(e) =>
+                    setNewVariant((prev) => ({
+                      ...prev,
+                      price: e.target.value,
+                    }))
+                  }
                 />
               </div>
               <div className="space-y-2">
@@ -182,7 +207,12 @@ export function ProductVariantManagerModal({
                   step="0.01"
                   placeholder="0.00"
                   value={newVariant.discountPrice}
-                  onChange={e => setNewVariant(prev => ({ ...prev, discountPrice: e.target.value }))}
+                  onChange={(e) =>
+                    setNewVariant((prev) => ({
+                      ...prev,
+                      discountPrice: e.target.value,
+                    }))
+                  }
                 />
               </div>
               <div className="space-y-2">
@@ -192,29 +222,55 @@ export function ProductVariantManagerModal({
                   min="0"
                   placeholder="0"
                   value={newVariant.quantity}
-                  onChange={e => setNewVariant(prev => ({ ...prev, quantity: e.target.value }))}
+                  onChange={(e) =>
+                    setNewVariant((prev) => ({
+                      ...prev,
+                      quantity: e.target.value,
+                    }))
+                  }
                 />
               </div>
             </div>
 
             <div className="space-y-3 mb-4">
               <Label>Select Attributes for this Variant</Label>
-              {(!globalAttributes || globalAttributes.length === 0) ? (
-                <p className="text-sm text-muted-foreground italic">No global attributes found. You can create them in the Global Attributes manager.</p>
+              {!globalAttributes || globalAttributes.length === 0 ? (
+                <p className="text-sm text-muted-foreground italic">
+                  No global attributes found. You can create them in the Global
+                  Attributes manager.
+                </p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  {globalAttributes.map(attr => (
-                    <div key={attr.id} className="border p-3 rounded-md bg-background">
-                      <Label className="text-xs text-muted-foreground mb-2 block">{attr.name}</Label>
+                  {globalAttributes.map((attr) => (
+                    <div
+                      key={attr.id}
+                      className="border p-3 rounded-md bg-background"
+                    >
+                      <Label className="text-xs text-muted-foreground mb-2 block">
+                        {attr.name}
+                      </Label>
                       <Select
-                        value={newVariant.attributeValues.find(id => attr.values?.some(v => v.id === id)) || ""}
+                        value={
+                          newVariant.attributeValues.find((id) =>
+                            attr.values?.some((v) => v.id === id),
+                          ) || ""
+                        }
                         onValueChange={(val) => {
                           // Remove any existing value for this attribute first
-                          const otherAttrValues = newVariant.attributeValues.filter(id => !attr.values?.some(v => v.id === id));
+                          const otherAttrValues =
+                            newVariant.attributeValues.filter(
+                              (id) => !attr.values?.some((v) => v.id === id),
+                            );
                           if (val !== "none") {
-                            setNewVariant(prev => ({ ...prev, attributeValues: [...otherAttrValues, val] }));
+                            setNewVariant((prev) => ({
+                              ...prev,
+                              attributeValues: [...otherAttrValues, val],
+                            }));
                           } else {
-                            setNewVariant(prev => ({ ...prev, attributeValues: otherAttrValues }));
+                            setNewVariant((prev) => ({
+                              ...prev,
+                              attributeValues: otherAttrValues,
+                            }));
                           }
                         }}
                       >
@@ -223,8 +279,10 @@ export function ProductVariantManagerModal({
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="none">None</SelectItem>
-                          {attr.values?.map(val => (
-                            <SelectItem key={val.id} value={val.id}>{val.value}</SelectItem>
+                          {attr.values?.map((val) => (
+                            <SelectItem key={val.id} value={val.id}>
+                              {val.value}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -242,7 +300,9 @@ export function ProductVariantManagerModal({
 
           {/* List Variants Section */}
           <div className="space-y-4">
-            <h3 className="text-sm font-semibold">Current Variants ({variants.length})</h3>
+            <h3 className="text-sm font-semibold">
+              Current Variants ({variants.length})
+            </h3>
             {variants.length === 0 ? (
               <div className="text-center py-8 border border-dashed rounded-lg text-muted-foreground">
                 No variants found for this product.
@@ -250,28 +310,46 @@ export function ProductVariantManagerModal({
             ) : (
               <div className="space-y-3">
                 {variants.map((variant, index) => (
-                  <div key={index} className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-3 border rounded-lg bg-card gap-4">
+                  <div
+                    key={index}
+                    className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-3 border rounded-lg bg-card gap-4"
+                  >
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
                       <div>
                         <p className="text-xs text-muted-foreground">SKU</p>
-                        <p className="font-medium text-sm">{variant.sku || 'N/A'}</p>
+                        <p className="font-medium text-sm">
+                          {variant.sku || "N/A"}
+                        </p>
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">Price</p>
-                        <p className="font-medium text-sm">₹{Number(variant.price).toFixed(2)}</p>
+                        <p className="font-medium text-sm">
+                          ₹{Number(variant.price).toFixed(2)}
+                        </p>
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">Stock</p>
-                        <p className="font-medium text-sm">{variant.quantity}</p>
+                        <p className="font-medium text-sm">
+                          {variant.quantity}
+                        </p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Attributes</p>
+                        <p className="text-xs text-muted-foreground">
+                          Attributes
+                        </p>
                         <p className="font-medium text-sm">
-                          {variant.attributeValues.length > 0 ? `${variant.attributeValues.length} selected` : 'None'}
+                          {variant.attributeValues.length > 0
+                            ? `${variant.attributeValues.length} selected`
+                            : "None"}
                         </p>
                       </div>
                     </div>
-                    <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10" onClick={() => handleRemoveVariant(index)}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:bg-destructive/10"
+                      onClick={() => handleRemoveVariant(index)}
+                    >
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
@@ -282,8 +360,12 @@ export function ProductVariantManagerModal({
         </div>
 
         <div className="flex justify-end gap-2 pt-4 border-t mt-auto">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSave} disabled={updateMutation.isPending}>Save Changes</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button onClick={handleSave} disabled={updateMutation.isPending}>
+            Save Changes
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

@@ -13,6 +13,7 @@ export interface DBProductVariant {
     id: string;
     attributeId: string;
     value: string;
+    image?: string | null;
     attribute: {
       id: string;
       name: string;
@@ -74,7 +75,8 @@ export interface ProductsResponse {
 
 export const productKeys = {
   all: ["products"] as const,
-  list: (params?: Record<string, any>) => [...productKeys.all, "list", params] as const,
+  list: (params?: Record<string, any>) =>
+    [...productKeys.all, "list", params] as const,
   detail: (id: string) => [...productKeys.all, "detail", id] as const,
 };
 
@@ -82,7 +84,10 @@ export const useProductsQuery = (params?: Record<string, any>) => {
   return useQuery<ProductsResponse>({
     queryKey: productKeys.list(params),
     queryFn: async () => {
-      const response = await apiClient.get<{ success: boolean; data: ProductsResponse }>("/product", {
+      const response = await apiClient.get<{
+        success: boolean;
+        data: ProductsResponse;
+      }>("/product", {
         params,
       });
       return response.data.data;
@@ -96,7 +101,10 @@ export const useProductDetailQuery = (id: string, enabled = true) => {
   return useQuery<DBProduct>({
     queryKey: productKeys.detail(id),
     queryFn: async () => {
-      const response = await apiClient.get<{ success: boolean; data: DBProduct }>(`/product/${id}`);
+      const response = await apiClient.get<{
+        success: boolean;
+        data: DBProduct;
+      }>(`/product/${id}`);
       return response.data.data;
     },
     enabled: enabled && !!id,
@@ -109,7 +117,10 @@ export const useCreateProductMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (newProduct: any) => {
-      const response = await apiClient.post<{ success: boolean; data: DBProduct }>("/product", newProduct);
+      const response = await apiClient.post<{
+        success: boolean;
+        data: DBProduct;
+      }>("/product", newProduct);
       return response.data.data;
     },
     onSuccess: () => {
@@ -122,7 +133,10 @@ export const useUpdateProductMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      const response = await apiClient.put<{ success: boolean; data: DBProduct }>(`/product/${id}`, data);
+      const response = await apiClient.put<{
+        success: boolean;
+        data: DBProduct;
+      }>(`/product/${id}`, data);
       return response.data.data;
     },
     onSuccess: (data) => {
@@ -136,7 +150,9 @@ export const useDeleteProductMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const response = await apiClient.delete<{ success: boolean }>(`/product/${id}`);
+      const response = await apiClient.delete<{ success: boolean }>(
+        `/product/${id}`,
+      );
       return response.data;
     },
     onSuccess: () => {
