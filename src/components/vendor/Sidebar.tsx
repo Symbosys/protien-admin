@@ -128,20 +128,16 @@ export function Sidebar() {
       >
         {/* Logo */}
         <div className="flex items-center justify-between h-16 px-4 border-b border-sidebar-border">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
-              <Store className="w-5 h-5 text-primary-foreground" />
-            </div>
-            {!isCollapsed && (
-              <motion.span
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="font-semibold text-sidebar-foreground text-lg"
-              >
-                VendorHub
-              </motion.span>
-            )}
-          </div>
+          <NavLink to="/dashboard" className="flex items-center gap-3 overflow-hidden">
+            <img
+              src="/logo.png"
+              alt="Fuel & Nutrients Logo"
+              className={cn(
+                "object-contain transition-all duration-300",
+                isCollapsed ? "w-9 h-9" : "h-11 w-auto max-w-[170px]"
+              )}
+            />
+          </NavLink>
 
           {/* Mobile Close */}
           <button
