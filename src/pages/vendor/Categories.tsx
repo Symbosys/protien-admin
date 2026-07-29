@@ -89,7 +89,7 @@ export default function Categories() {
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
 
   // Live Query
-  const { data: categoriesData, isLoading } = useCategoriesQuery({ limit: 100 });
+  const { data: categoriesData, isLoading } = useCategoriesQuery({ limit: 1000 });
   const categoriesList = categoriesData?.categories || [];
 
   // Mutations

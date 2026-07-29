@@ -48,7 +48,7 @@ export default function SubCategories() {
   const { toast } = useToast();
   
   // Live Query
-  const { data: categoriesData, isLoading } = useCategoriesQuery({ limit: 100 });
+  const { data: categoriesData, isLoading } = useCategoriesQuery({ limit: 1000 });
   const categoriesList = categoriesData?.categories || [];
 
   // Mutations
