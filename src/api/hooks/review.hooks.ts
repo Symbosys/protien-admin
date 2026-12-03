@@ -10,6 +10,7 @@ export interface Review {
   date: string;
   reply?: string;
   status: "REPLIED" | "UNREPLIED";
+  isActive: boolean;
 }
 
 export interface ReviewsResponse {
@@ -35,7 +36,7 @@ export const useReviewsQuery = (params?: {
   status?: "ALL" | "REPLIED" | "UNREPLIED";
 }) => {
   // Strip "ALL" values so they aren't sent to the backend
-  const cleanParams: Record<string, any> = { ...params };
+  const cleanParams: Record<string, any> = { ...params, includeHidden: true };
   if (cleanParams.rating === "ALL") delete cleanParams.rating;
   if (cleanParams.status === "ALL") delete cleanParams.status;
 
@@ -60,6 +61,23 @@ export const useReplyReviewMutation = () => {
       const response = await apiClient.put<{ success: boolean; data: Review }>(`/review/${id}/reply`, {
         reply,
       });
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: reviewKeys.all });
+    },
+  });
+};
+
+export const useToggleReviewVisibilityMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
+      const response = await apiClient.patch<{ success: boolean; data: Review }>(
+        `/review/${id}/visibility`,
+        { isActive }
+      );
       return response.data.data;
     },
     onSuccess: () => {
