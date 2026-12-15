@@ -40,6 +40,10 @@ export interface DBOrder {
   shippedAt: string | null;
   deliveredAt: string | null;
   cancelledAt: string | null;
+  ithinklogisticsOrderId?: string | null;
+  ithinklogisticsShipmentId?: string | null;
+  waybill?: string | null;
+  returnReason?: string | null;
   createdAt: string;
   updatedAt: string;
   items?: DBOrderItem[];
@@ -113,6 +117,58 @@ export const useUpdateOrderPaymentStatusMutation = () => {
   return useMutation({
     mutationFn: async ({ id, paymentStatus }: { id: string; paymentStatus: DBOrder["paymentStatus"] }) => {
       const response = await apiClient.put<{ success: boolean; data: DBOrder }>(`/order/${id}/payment`, { paymentStatus });
+      return response.data.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      queryClient.invalidateQueries({ queryKey: orderKeys.detail(data.id) });
+    },
+  });
+};
+
+export const useShipViaIthinkMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiClient.post<{ success: boolean; data: DBOrder }>(`/order/${id}/ithink-ship`);
+      return response.data.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      queryClient.invalidateQueries({ queryKey: orderKeys.detail(data.id) });
+    },
+  });
+};
+
+export const useAdminReturnOrderMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, returnReason }: { id: string; returnReason: string }) => {
+      const response = await apiClient.post<{ success: boolean; data: DBOrder }>(`/order/${id}/ithink-return`, { returnReason });
+      return response.data.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      queryClient.invalidateQueries({ queryKey: orderKeys.detail(data.id) });
+    },
+  });
+};
+
+export interface AdminUpdateOrderAddressInput {
+  id: string;
+  shippingName?: string;
+  shippingPhone?: string;
+  shippingAddress?: string;
+  shippingCity?: string;
+  shippingState?: string;
+  shippingPincode?: string;
+}
+
+export const useAdminUpdateOrderAddressMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...addressData }: AdminUpdateOrderAddressInput) => {
+      const response = await apiClient.put<{ success: boolean; data: DBOrder }>(`/order/${id}/admin-address`, addressData);
       return response.data.data;
     },
     onSuccess: (data) => {

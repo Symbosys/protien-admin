@@ -21,6 +21,7 @@ import {
   Calendar,
   ShoppingBag,
   Edit,
+  Edit3,
   RotateCcw,
   ExternalLink,
 } from 'lucide-react';
@@ -34,6 +35,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -50,7 +52,10 @@ import { cn } from '@/lib/utils';
 import {
   useOrderDetailQuery,
   useUpdateOrderStatusMutation,
-  useUpdateOrderPaymentStatusMutation
+  useUpdateOrderPaymentStatusMutation,
+  useShipViaIthinkMutation,
+  useAdminReturnOrderMutation,
+  useAdminUpdateOrderAddressMutation,
 } from '@/api/hooks/order.hooks';
 
 const statusConfig = {
@@ -60,7 +65,7 @@ const statusConfig = {
   shipped: { icon: Truck, label: 'Shipped', class: 'badge-info', color: 'bg-info/10 text-info border-info/20' },
   delivered: { icon: CheckCircle, label: 'Delivered', class: 'badge-success', color: 'bg-success/10 text-success border-success/20' },
   cancelled: { icon: XCircle, label: 'Cancelled', class: 'badge-destructive', color: 'bg-destructive/10 text-destructive border-destructive/20' },
-  returned: { icon: XCircle, label: 'Returned', class: 'badge-destructive', color: 'bg-destructive/10 text-destructive border-destructive/20' },
+  returned: { icon: RotateCcw, label: 'Returned', class: 'badge-destructive', color: 'bg-purple-100 text-purple-800 border-purple-200' },
 };
 
 const statusOptions = [
@@ -89,6 +94,9 @@ export default function OrderDetails() {
 
   const updateStatusMutation = useUpdateOrderStatusMutation();
   const updatePaymentStatusMutation = useUpdateOrderPaymentStatusMutation();
+  const shipViaIthinkMutation = useShipViaIthinkMutation();
+  const adminReturnMutation = useAdminReturnOrderMutation();
+  const adminUpdateAddressMutation = useAdminUpdateOrderAddressMutation();
 
   const [status, setStatus] = useState<string>('PENDING');
   const [paymentStatus, setPaymentStatus] = useState<string>('UNPAID');
@@ -97,10 +105,31 @@ export default function OrderDetails() {
   const [isRefundDialogOpen, setIsRefundDialogOpen] = useState(false);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 
+  // iThink Logistics Return & Address Modals
+  const [isReturnDialogOpen, setIsReturnDialogOpen] = useState(false);
+  const [returnReason, setReturnReason] = useState('');
+  const [isAddressDialogOpen, setIsAddressDialogOpen] = useState(false);
+  const [addressForm, setAddressForm] = useState({
+    shippingName: '',
+    shippingPhone: '',
+    shippingAddress: '',
+    shippingCity: '',
+    shippingState: '',
+    shippingPincode: '',
+  });
+
   useEffect(() => {
     if (order) {
       setStatus(order.status);
       setPaymentStatus(order.paymentStatus);
+      setAddressForm({
+        shippingName: order.shippingName || '',
+        shippingPhone: order.shippingPhone || '',
+        shippingAddress: order.shippingAddress || '',
+        shippingCity: order.shippingCity || '',
+        shippingState: order.shippingState || '',
+        shippingPincode: order.shippingPincode || '',
+      });
     }
   }, [order]);
 
@@ -118,13 +147,21 @@ export default function OrderDetails() {
   if (error || !order) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <p className="text-destructive font-medium">Failed to load order: {error instanceof Error ? error.message : "Order not found"}</p>
+        <p className="text-destructive font-medium">
+          Failed to load order: {error instanceof Error ? error.message : 'Order not found'}
+        </p>
         <Button variant="outline" onClick={() => navigate('/orders')}>Back to Orders</Button>
       </div>
     );
   }
 
-  const currentStatus = statusConfig[status.toLowerCase() as keyof typeof statusConfig] || { icon: Package, label: status, class: 'badge-muted', color: 'bg-muted/10 text-muted border-muted/20' };
+  const currentStatus =
+    statusConfig[status.toLowerCase() as keyof typeof statusConfig] || {
+      icon: Package,
+      label: status,
+      class: 'badge-muted',
+      color: 'bg-muted/10 text-muted border-muted/20',
+    };
   const StatusIcon = currentStatus.icon;
 
   const handleStatusUpdate = (newStatus: any) => {
@@ -140,11 +177,11 @@ export default function OrderDetails() {
         },
         onError: (err: any) => {
           toast({
-            variant: "destructive",
-            title: "Update Failed",
-            description: err.message || "Failed to update order status"
+            variant: 'destructive',
+            title: 'Update Failed',
+            description: err.message || 'Failed to update order status',
           });
-        }
+        },
       }
     );
   };
@@ -162,11 +199,11 @@ export default function OrderDetails() {
         },
         onError: (err: any) => {
           toast({
-            variant: "destructive",
-            title: "Update Failed",
-            description: err.message || "Failed to update payment status"
+            variant: 'destructive',
+            title: 'Update Failed',
+            description: err.message || 'Failed to update payment status',
           });
-        }
+        },
       }
     );
   };
@@ -194,17 +231,128 @@ export default function OrderDetails() {
     handleStatusUpdate('CANCELLED');
   };
 
+  const handleShipViaIthink = () => {
+    shipViaIthinkMutation.mutate(order.id, {
+      onSuccess: () => {
+        toast({
+          title: 'iThink Logistics Order Dispatched',
+          description: 'Shipment created and AWB / Waybill generated successfully.',
+        });
+      },
+      onError: (err: any) => {
+        toast({
+          variant: 'destructive',
+          title: 'Dispatch Failed',
+          description: err.response?.data?.message || err.message || 'Failed to dispatch via iThink Logistics',
+        });
+      },
+    });
+  };
+
+  const handleAdminReturn = () => {
+    if (!returnReason.trim()) {
+      toast({
+        variant: 'destructive',
+        title: 'Reason Required',
+        description: 'Please enter a reason for the return order.',
+      });
+      return;
+    }
+    adminReturnMutation.mutate(
+      { id: order.id, returnReason: returnReason.trim() },
+      {
+        onSuccess: () => {
+          setIsReturnDialogOpen(false);
+          setReturnReason('');
+          toast({
+            title: 'Return Order Initiated',
+            description: 'iThink Logistics reverse pickup scheduled successfully.',
+          });
+        },
+        onError: (err: any) => {
+          toast({
+            variant: 'destructive',
+            title: 'Return Failed',
+            description: err.response?.data?.message || err.message || 'Failed to schedule return order',
+          });
+        },
+      }
+    );
+  };
+
+  const handleAdminUpdateAddress = (e: React.FormEvent) => {
+    e.preventDefault();
+    adminUpdateAddressMutation.mutate(
+      { id: order.id, ...addressForm },
+      {
+        onSuccess: () => {
+          setIsAddressDialogOpen(false);
+          toast({
+            title: 'Address Updated',
+            description: 'Shipping address updated and synced with iThink Logistics.',
+          });
+        },
+        onError: (err: any) => {
+          toast({
+            variant: 'destructive',
+            title: 'Update Failed',
+            description: err.response?.data?.message || err.message || 'Failed to update address',
+          });
+        },
+      }
+    );
+  };
+
   // Generate timeline milestones dynamically based on DB fields
   const timeline = [
-    { status: 'Order Placed', date: order.createdAt ? new Date(order.createdAt).toLocaleString() : '', completed: true, description: 'Customer placed the order' },
-    { status: 'Confirmed', date: order.placedAt ? new Date(order.placedAt).toLocaleString() : '', completed: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status), description: 'Order confirmed' },
-    { status: 'Processing', date: '', completed: ['PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status), description: 'Order is being prepared' },
-    { status: 'Shipped', date: order.shippedAt ? new Date(order.shippedAt).toLocaleString() : '', completed: ['SHIPPED', 'DELIVERED'].includes(order.status), description: 'Package handed to carrier' },
-    { status: 'Delivered', date: order.deliveredAt ? new Date(order.deliveredAt).toLocaleString() : '', completed: order.status === 'DELIVERED', description: 'Package delivered to customer' },
+    {
+      status: 'Order Placed',
+      date: order.createdAt ? new Date(order.createdAt).toLocaleString() : '',
+      completed: true,
+      description: 'Customer placed the order',
+    },
+    {
+      status: 'Confirmed',
+      date: order.placedAt ? new Date(order.placedAt).toLocaleString() : '',
+      completed: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'RETURNED'].includes(order.status),
+      description: 'Order confirmed',
+    },
+    {
+      status: 'Processing',
+      date: '',
+      completed: ['PROCESSING', 'SHIPPED', 'DELIVERED', 'RETURNED'].includes(order.status),
+      description: 'Order is being prepared',
+    },
+    {
+      status: 'Shipped',
+      date: order.shippedAt ? new Date(order.shippedAt).toLocaleString() : '',
+      completed: ['SHIPPED', 'DELIVERED', 'RETURNED'].includes(order.status) || !!order.shippedAt,
+      description: 'Package handed to carrier',
+    },
+    {
+      status: 'Delivered',
+      date: order.deliveredAt ? new Date(order.deliveredAt).toLocaleString() : '',
+      completed: ['DELIVERED', 'RETURNED'].includes(order.status) || !!order.deliveredAt,
+      description: 'Package delivered to customer',
+    },
   ];
 
-  if (order.status === 'CANCELLED') {
-    timeline.push({ status: 'Cancelled', date: order.cancelledAt ? new Date(order.cancelledAt).toLocaleString() : '', completed: true, description: 'Order was cancelled' });
+  if (order.status === 'RETURNED') {
+    timeline.push({
+      status: 'Returned',
+      date: order.updatedAt ? new Date(order.updatedAt).toLocaleString() : '',
+      completed: true,
+      description: order.returnReason
+        ? `Return Pickup: ${order.returnReason}`
+        : 'Package returned via iThink Logistics',
+    });
+  } else if (order.status === 'CANCELLED') {
+    timeline.push({
+      status: 'Cancelled',
+      date: order.cancelledAt ? new Date(order.cancelledAt).toLocaleString() : '',
+      completed: true,
+      description: 'Order was cancelled and stock restored',
+    });
   }
 
   return (
@@ -232,13 +380,41 @@ export default function OrderDetails() {
             </div>
             <p className="text-muted-foreground flex items-center gap-2 mt-1">
               <Calendar className="w-4 h-4" />
-              {new Date(order.createdAt).toLocaleDateString()} {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              {new Date(order.createdAt).toLocaleDateString()}{' '}
+              {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </p>
           </div>
         </div>
 
         {/* Action Bar */}
         <div className="flex flex-wrap gap-2">
+          {/* Dispatch via iThink Logistics if not yet dispatched */}
+          {(!order.waybill && !order.ithinklogisticsShipmentId && order.status !== 'CANCELLED' && order.status !== 'RETURNED') && (
+            <Button
+              variant="default"
+              size="sm"
+              className="bg-sky-600 hover:bg-sky-700 text-white font-medium"
+              onClick={handleShipViaIthink}
+              disabled={shipViaIthinkMutation.isPending}
+            >
+              <Truck className="w-4 h-4 mr-2" />
+              {shipViaIthinkMutation.isPending ? 'Connecting...' : 'Ship via iThink Logistics'}
+            </Button>
+          )}
+
+          {/* Initiate Return Order Pickup for Customer Support */}
+          {order.status !== 'CANCELLED' && order.status !== 'RETURNED' && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-purple-300 text-purple-700 hover:bg-purple-50"
+              onClick={() => setIsReturnDialogOpen(true)}
+            >
+              <RotateCcw className="w-4 h-4 mr-2" />
+              Initiate iThink Return Order
+            </Button>
+          )}
+
           <Button variant="outline" size="sm" onClick={handlePrintInvoice}>
             <Download className="w-4 h-4 mr-2" />
             Invoice
@@ -282,7 +458,7 @@ export default function OrderDetails() {
               </DialogContent>
             </Dialog>
           )}
-          {status !== 'CANCELLED' && status !== 'DELIVERED' && (
+          {status !== 'CANCELLED' && status !== 'DELIVERED' && status !== 'RETURNED' && (
             <Dialog open={isCancelDialogOpen} onOpenChange={setIsCancelDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
@@ -294,7 +470,7 @@ export default function OrderDetails() {
                 <DialogHeader>
                   <DialogTitle>Cancel Order</DialogTitle>
                   <DialogDescription>
-                    Are you sure you want to cancel this order? This will restore stock.
+                    Are you sure you want to cancel this order? This will cancel the iThink Logistics shipment and restore stock.
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
@@ -305,6 +481,73 @@ export default function OrderDetails() {
             </Dialog>
           )}
         </div>
+      </motion.div>
+
+      {/* iThink Logistics Badge / Integration Bar */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <Card className="border-sky-200 bg-sky-50/60">
+          <CardHeader className="py-3 px-5 border-b border-sky-100 flex flex-row items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Truck className="w-4 h-4 text-sky-700" />
+              <CardTitle className="text-sm font-bold text-sky-950 uppercase tracking-wide">
+                iThink Logistics Integration
+              </CardTitle>
+            </div>
+            {order.waybill ? (
+              <Badge className="bg-sky-600 hover:bg-sky-700 text-white font-mono text-xs">
+                AWB: {order.waybill}
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50 text-xs">
+                {order.status === 'CANCELLED' ? 'Order Cancelled' : 'Not Dispatched'}
+              </Badge>
+            )}
+          </CardHeader>
+          <CardContent className="py-3 px-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="bg-white p-2.5 rounded-lg border border-sky-100">
+                <span className="text-[11px] text-muted-foreground block font-medium">iThink Order ID</span>
+                <span className="font-mono font-bold text-sky-900">
+                  {order.ithinklogisticsOrderId || 'N/A'}
+                </span>
+              </div>
+              <div className="bg-white p-2.5 rounded-lg border border-sky-100">
+                <span className="text-[11px] text-muted-foreground block font-medium">Shipment ID</span>
+                <span className="font-mono font-bold text-sky-900">
+                  {order.ithinklogisticsShipmentId || 'N/A'}
+                </span>
+              </div>
+              <div className="bg-white p-2.5 rounded-lg border border-sky-100 flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] text-muted-foreground block font-medium">Tracking Status</span>
+                  <span className="font-semibold text-sky-900">
+                    {order.waybill ? 'Dispatched' : 'Awaiting Fulfillment'}
+                  </span>
+                </div>
+                {order.waybill && (
+                  <a
+                    href={`https://fuelandnutrients.com/track-order?orderId=${order.orderNumber}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] text-sky-700 hover:underline font-bold"
+                  >
+                    Track <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {order.returnReason && (
+              <div className="mt-3 p-2.5 rounded-lg bg-purple-50 border border-purple-200 text-xs text-purple-900">
+                <span className="font-bold">Return Reason: </span>
+                <span>{order.returnReason}</span>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </motion.div>
 
       <div className="grid lg:grid-cols-3 gap-6">
@@ -398,24 +641,24 @@ export default function OrderDetails() {
                     <div key={index} className="flex gap-4 pb-6 last:pb-0">
                       <div className="flex flex-col items-center">
                         <div className={cn(
-                          "w-4 h-4 rounded-full border-2 flex items-center justify-center",
+                          'w-4 h-4 rounded-full border-2 flex items-center justify-center',
                           step.completed
-                            ? "bg-primary border-primary"
-                            : "bg-background border-muted-foreground/30"
+                            ? 'bg-primary border-primary'
+                            : 'bg-background border-muted-foreground/30'
                         )}>
                           {step.completed && <CheckCircle className="w-3 h-3 text-primary-foreground" />}
                         </div>
                         {index < timeline.length - 1 && (
                           <div className={cn(
-                            "w-0.5 flex-1 mt-2",
-                            step.completed ? "bg-primary" : "bg-muted"
+                            'w-0.5 flex-1 mt-2',
+                            step.completed ? 'bg-primary' : 'bg-muted'
                           )} />
                         )}
                       </div>
                       <div className="flex-1 pb-2">
                         <p className={cn(
-                          "font-medium",
-                          !step.completed && "text-muted-foreground"
+                          'font-medium',
+                          !step.completed && 'text-muted-foreground'
                         )}>
                           {step.status}
                         </p>
@@ -473,7 +716,7 @@ export default function OrderDetails() {
                     rows={3}
                   />
                 </div>
-                <Button className="w-full" onClick={() => toast({ title: "Note Saved", description: "Internal note has been attached to order" })}>
+                <Button className="w-full" onClick={() => toast({ title: 'Note Saved', description: 'Internal note has been attached to order' })}>
                   <Edit className="w-4 h-4 mr-2" />
                   Save Notes
                 </Button>
@@ -522,11 +765,22 @@ export default function OrderDetails() {
             transition={{ delay: 0.25 }}
           >
             <Card>
-              <CardHeader className="pb-3">
+              <CardHeader className="pb-3 flex flex-row items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
                   <MapPin className="w-5 h-5 text-primary" />
                   Shipping Address
                 </CardTitle>
+                {order.status !== 'SHIPPED' && order.status !== 'DELIVERED' && order.status !== 'CANCELLED' && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-primary hover:text-primary/80 h-8 px-2"
+                    onClick={() => setIsAddressDialogOpen(true)}
+                  >
+                    <Edit3 className="w-3.5 h-3.5 mr-1" />
+                    Edit
+                  </Button>
+                )}
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="text-sm space-y-1">
@@ -571,7 +825,7 @@ export default function OrderDetails() {
                       </div>
                     </div>
 
-                    {(order.latitude && order.longitude) && (
+                    {order.latitude && order.longitude && (
                       <a
                         href={`https://www.google.com/maps/search/?api=1&query=${order.latitude},${order.longitude}`}
                         target="_blank"
@@ -582,7 +836,7 @@ export default function OrderDetails() {
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     )}
-                    {(!order.latitude || !order.longitude) && (order.address?.latitude && order.address?.longitude) && (
+                    {(!order.latitude || !order.longitude) && order.address?.latitude && order.address?.longitude && (
                       <a
                         href={`https://www.google.com/maps/search/?api=1&query=${order.address.latitude},${order.address.longitude}`}
                         target="_blank"
@@ -632,11 +886,11 @@ export default function OrderDetails() {
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Method</span>
-                    <span className="font-medium">{order.paymentMethod || "N/A"}</span>
+                    <span className="font-medium">{order.paymentMethod || 'N/A'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Amount</span>
-                    <span className="font-semibold text-primary">${Number(order.totalAmount).toFixed(2)}</span>
+                    <span className="font-semibold text-primary">₹{Number(order.totalAmount).toFixed(2)}</span>
                   </div>
                 </div>
               </CardContent>
@@ -665,6 +919,124 @@ export default function OrderDetails() {
           )}
         </div>
       </div>
+
+      {/* Admin Initiate Return Dialog */}
+      <Dialog open={isReturnDialogOpen} onOpenChange={setIsReturnDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-purple-700">
+              <RotateCcw className="w-5 h-5" />
+              Initiate iThink Logistics Return Order
+            </DialogTitle>
+            <DialogDescription>
+              This will create a reverse pickup order with iThink Logistics for order #{order.orderNumber}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-3 space-y-2">
+            <label className="text-xs font-semibold">Return Reason / Support Note</label>
+            <Textarea
+              placeholder="e.g. Defective item, customer return requested via support..."
+              value={returnReason}
+              onChange={(e) => setReturnReason(e.target.value)}
+              rows={3}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsReturnDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              className="bg-purple-600 hover:bg-purple-700 text-white"
+              onClick={handleAdminReturn}
+              disabled={adminReturnMutation.isPending}
+            >
+              {adminReturnMutation.isPending ? 'Scheduling Pickup...' : 'Schedule Reverse Pickup'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Admin Edit Address Dialog */}
+      <Dialog open={isAddressDialogOpen} onOpenChange={setIsAddressDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Edit3 className="w-5 h-5 text-primary" />
+              Edit Shipping Address
+            </DialogTitle>
+            <DialogDescription>
+              Update recipient delivery address. Updates will automatically sync to iThink Logistics.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleAdminUpdateAddress} className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold">Recipient Name</label>
+                <Input
+                  value={addressForm.shippingName}
+                  onChange={(e) => setAddressForm({ ...addressForm, shippingName: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold">Phone (10 digits)</label>
+                <Input
+                  value={addressForm.shippingPhone}
+                  onChange={(e) => setAddressForm({ ...addressForm, shippingPhone: e.target.value })}
+                  maxLength={10}
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold">Street Address</label>
+              <Input
+                value={addressForm.shippingAddress}
+                onChange={(e) => setAddressForm({ ...addressForm, shippingAddress: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="text-xs font-semibold">City</label>
+                <Input
+                  value={addressForm.shippingCity}
+                  onChange={(e) => setAddressForm({ ...addressForm, shippingCity: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold">State</label>
+                <Input
+                  value={addressForm.shippingState}
+                  onChange={(e) => setAddressForm({ ...addressForm, shippingState: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold">Pincode</label>
+                <Input
+                  value={addressForm.shippingPincode}
+                  onChange={(e) => setAddressForm({ ...addressForm, shippingPincode: e.target.value })}
+                  maxLength={6}
+                  required
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="mt-4">
+              <Button type="button" variant="outline" onClick={() => setIsAddressDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={adminUpdateAddressMutation.isPending}>
+                {adminUpdateAddressMutation.isPending ? 'Syncing...' : 'Save & Sync to iThink'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

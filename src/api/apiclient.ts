@@ -69,6 +69,24 @@ const request = async <T>(
     data = await response.text();
   }
 
+  // If 401 Unauthorized, automatically logout and redirect to login screen
+  const isUnauthorized =
+    response.status === 401 ||
+    data?.statusCode === 401 ||
+    data?.status === 401;
+
+  if (isUnauthorized) {
+    if (
+      typeof window !== "undefined" &&
+      !window.location.pathname.startsWith("/login")
+    ) {
+      localStorage.removeItem("user_token");
+      document.cookie =
+        "user_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
+      window.location.href = "/login";
+    }
+  }
+
   if (!response.ok) {
     throw new Error(
       data?.message || `Request failed with status ${response.status}`,

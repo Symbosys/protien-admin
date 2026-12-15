@@ -7,11 +7,14 @@ import {
   Filter, 
   CornerDownRight, 
   Reply,
-  Info
+  Info,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
   DialogContent,
@@ -23,7 +26,12 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
-import { Review, useReviewsQuery, useReplyReviewMutation } from '@/api/hooks/review.hooks';
+import {
+  Review,
+  useReviewsQuery,
+  useReplyReviewMutation,
+  useToggleReviewVisibilityMutation,
+} from '@/api/hooks/review.hooks';
 
 export default function Reviews() {
   const { toast } = useToast();
@@ -33,6 +41,7 @@ export default function Reviews() {
   
   const [replyingReview, setReplyingReview] = useState<Review | null>(null);
   const [replyText, setReplyText] = useState('');
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   // Fetch reviews using TanStack Query
   const { data, isLoading, isError, error } = useReviewsQuery({
@@ -45,6 +54,35 @@ export default function Reviews() {
 
   // Mutation for replying
   const replyMutation = useReplyReviewMutation();
+  // Mutation for toggling visibility
+  const toggleVisibilityMutation = useToggleReviewVisibilityMutation();
+
+  const handleToggleVisibility = (review: Review, nextIsActive: boolean) => {
+    setTogglingId(review.id);
+    toggleVisibilityMutation.mutate(
+      { id: review.id, isActive: nextIsActive },
+      {
+        onSuccess: () => {
+          toast({
+            title: nextIsActive ? 'Review Shown' : 'Review Hidden',
+            description: nextIsActive
+              ? 'This review is now visible on the storefront.'
+              : 'This review is now hidden from the storefront.',
+          });
+        },
+        onError: (err: Error) => {
+          toast({
+            title: 'Error',
+            description: err.message || 'Failed to update review visibility.',
+            variant: 'destructive',
+          });
+        },
+        onSettled: () => {
+          setTogglingId(null);
+        },
+      }
+    );
+  };
 
   const handlePostReply = (e: React.FormEvent) => {
     e.preventDefault();
@@ -172,40 +210,69 @@ export default function Reviews() {
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredReviews.map((review) => (
-            <motion.div
-              key={review.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-card border border-border rounded-xl p-6 shadow-soft space-y-4 hover:border-primary/20 transition-colors"
-            >
-              {/* Customer + Product info */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-sm">
-                    {review.customerName.charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-foreground">{review.customerName}</h4>
-                    <p className="text-xs text-muted-foreground">Reviewed: <span className="text-foreground font-medium">{review.productName}</span></p>
-                  </div>
-                </div>
+          {filteredReviews.map((review) => {
+            const isVisible = review.isActive ?? true;
+            const isToggling = togglingId === review.id && toggleVisibilityMutation.isPending;
 
-                <div className="flex items-center gap-4 self-start sm:self-auto">
-                  <div className="flex items-center gap-0.5">
-                    {[...Array(5)].map((_, i) => (
-                      <Star 
-                        key={i} 
-                        className={cn(
-                          "w-4 h-4",
-                          i < review.rating ? "text-warning fill-warning" : "text-muted-foreground/35"
-                        )} 
-                      />
-                    ))}
+            return (
+              <motion.div
+                key={review.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className={cn(
+                  "bg-card border border-border rounded-xl p-6 shadow-soft space-y-4 hover:border-primary/20 transition-colors",
+                  !isVisible && "opacity-75 bg-muted/20"
+                )}
+              >
+                {/* Customer + Product info */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-sm">
+                      {review.customerName.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <h4 className="font-semibold text-foreground">{review.customerName}</h4>
+                      <p className="text-xs text-muted-foreground">Reviewed: <span className="text-foreground font-medium">{review.productName}</span></p>
+                    </div>
                   </div>
-                  <span className="text-xs text-muted-foreground">{new Date(review.date).toLocaleDateString()}</span>
+
+                  <div className="flex flex-wrap items-center gap-4 self-start sm:self-auto">
+                    <div className="flex items-center gap-0.5">
+                      {[...Array(5)].map((_, i) => (
+                        <Star 
+                          key={i} 
+                          className={cn(
+                            "w-4 h-4",
+                            i < review.rating ? "text-warning fill-warning" : "text-muted-foreground/35"
+                          )} 
+                        />
+                      ))}
+                    </div>
+                    <span className="text-xs text-muted-foreground">{new Date(review.date).toLocaleDateString()}</span>
+
+                    <div className="flex items-center gap-2 bg-muted/60 border border-border rounded-full px-3 py-1">
+                      {isVisible ? (
+                        <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                      ) : (
+                        <EyeOff className="w-3.5 h-3.5 text-muted-foreground" />
+                      )}
+                      <span
+                        className={cn(
+                          "text-xs font-medium",
+                          isVisible ? "text-emerald-600" : "text-muted-foreground"
+                        )}
+                      >
+                        {isVisible ? 'Visible' : 'Hidden'}
+                      </span>
+                      <Switch
+                        checked={isVisible}
+                        disabled={isToggling}
+                        onCheckedChange={(checked) => handleToggleVisibility(review, checked)}
+                        aria-label={`Toggle visibility for ${review.customerName}'s review`}
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
 
               {/* Review Comment */}
               <div className="text-sm text-foreground leading-relaxed pl-1">
@@ -241,7 +308,8 @@ export default function Reviews() {
                 </div>
               )}
             </motion.div>
-          ))}
+            );
+          })}
         </div>
       )}
 
