@@ -108,8 +108,7 @@ export default function BlogForm() {
   const processImageUrl = (url: string | null) => {
     if (!url) return "";
     if (url.startsWith("http://") || url.startsWith("https://")) return url;
-    const isLocal = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" || window.location.hostname.startsWith("192.168."));
-    const baseUrl = isLocal ? "http://localhost:4000" : "https://protien-backend.vercel.app";
+    const baseUrl = "https://api.fuelandnutrients.com";
     return `${baseUrl}${url.startsWith("/") ? "" : "/"}${url}`;
   };
 
