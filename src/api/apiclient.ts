@@ -5,6 +5,7 @@ interface RequestOptions extends RequestInit {
   params?: Record<string, any>;
 }
 
+
 const buildUrl = (url: string, params?: Record<string, any>): string => {
   const fullUrl = url.startsWith("http") ? url : `${API_BASE_URL}${url}`;
   if (!params) return fullUrl;
